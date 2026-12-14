@@ -1,0 +1,465 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>一木成塔 · 应县木塔交互图谱</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:#eee5d4;font:16px "Songti SC",STSong,serif;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+#view{filter:saturate(.66) brightness(.94)}
+button{font:inherit;letter-spacing:.13em;border:none;background:none;color:inherit;padding:8px 0;cursor:pointer;transition:color .3s}
+button:hover,button:focus-visible{color:#ffd39c}
+header,footer{display:flex;position:absolute;left:4%;right:4%;align-items:center;gap:26px;font-size:14px}
+header{top:4%}header b{font-size:19px;letter-spacing:.32em;font-weight:500}
+svg{width:18px;height:18px;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.5}
+article{position:absolute;top:46%;left:14%;transform:translate(-50%,-50%);display:flex;flex-direction:row-reverse;gap:16px;pointer-events:none}
+h1,small{writing-mode:vertical-rl;margin:0;font-weight:400}
+h1{font-family:"Kaiti SC",STKaiti,KaiTi,serif;font-size:min(6.4vw,10vh);letter-spacing:.13em;line-height:1.15}
+small{font-size:14px;letter-spacing:.24em;color:#c6bba9;margin-top:.55em;line-height:1.45}
+i{display:inline-block;background:#a54430;color:#ffead1;letter-spacing:.1em;border:3px double #6c2419;font:15px STKaiti,serif;padding:4px 1px;margin-top:15px;border-radius:3px}
+nav{position:absolute;right:7%;top:48%;transform:translateY(-50%);display:grid;gap:3.2vh}
+nav button{display:flex;align-items:center;gap:18px;color:#99938a;font-size:18px;letter-spacing:.24em}
+nav span{font:italic 14px Georgia;letter-spacing:.06em}
+nav button:before{content:"";width:44px;height:1px;background:#eacd9c;transform:scaleX(0);transform-origin:right;transition:.35s}
+nav button[aria-pressed=true]{color:#f2d6a6}nav button[aria-pressed=true]:before{transform:scaleX(1)}
+footer{bottom:3.4%;color:#d2c9b9}section{display:flex;gap:18px;align-items:center}
+section:first-of-type{position:absolute;left:50%;transform:translateX(-50%)}
+input{appearance:none;background:#96846c;height:1px;width:23vw;cursor:pointer;outline-offset:8px}
+input::-webkit-slider-thumb{appearance:none;width:10px;height:10px;background:#eed3a5;transform:rotate(45deg);box-shadow:0 0 0 4px #171614}
+section:nth-of-type(2){margin-left:auto;font:19px Arial}
+output{display:none}
+dialog{background:#191815;color:#eee6d8;padding:34px;border:1px solid #6c6051;width:min(430px,92%)}
+dialog::backdrop{background:#000a}dialog p{font-size:15px;line-height:1.9;color:#c3baab}a{color:#e3c79a}
+#rail{position:absolute;left:14%;top:74%;transform:translateX(-50%);grid-template-columns:repeat(5,1fr);gap:4px}
+#rail button{font-size:14px;padding:7px;color:#a7a094;letter-spacing:.05em}
+#rail button.chosen,#rail button:hover{color:#ffdb9e;box-shadow:inset 0 -1px #c2a87d}
+@media(max-aspect-ratio:11/10){
+header,footer{gap:12px;font-size:13px}header{top:2%}header b{font-size:16px}
+article{top:10%;left:50%;transform:translateX(-50%);display:block;text-align:center;width:100%}
+h1,small{writing-mode:horizontal-tb}h1{font-size:4.5vh}small{display:block;font-size:12px}i{display:none}
+nav{top:auto;bottom:9%;left:5%;right:5%;transform:none;display:flex;justify-content:space-between;gap:0}
+nav button{font-size:15px;gap:6px}nav span{font-size:11px}nav button:before{display:none}
+nav button[aria-pressed=true]{border-bottom:1px solid}
+#rail{top:77%;left:50%;width:96%;grid-template-columns:repeat(10,1fr);gap:0}
+#rail button{font-size:12px;padding:6px 0}
+section{gap:4px}#spin{font-size:0}#spin:first-letter{font-size:16px}input{width:26vw}
+footer section:first-of-type{left:42%}footer{bottom:2%}
+}
+#handState{position:absolute;right:4%;top:calc(4% + 46px);font:13px "Songti SC",serif;color:#d7bc91;letter-spacing:.1em;pointer-events:none}
+#camera[aria-pressed=true]{color:#efbb76}
+@media(max-aspect-ratio:11/10){#handState{top:7%;font-size:11px}header{gap:8px}header b{font-size:14px;letter-spacing:.09em}}
+button:disabled,input:disabled{opacity:.36;cursor:default}#dust{color:#f3d19b}@media(pointer:coarse){button,#rail button{min-height:34px}input{height:26px;background:linear-gradient(#96846c,#96846c) center/100% 1px no-repeat}dialog{max-height:85dvh;overflow:auto}header button{min-width:32px}#handState{pointer-events:none}footer section:nth-of-type(2) button{width:25px}}@media(max-height:500px){#rail{top:70%}#rail button{padding:2px;min-height:25px}nav{right:3%}#handState{display:none}footer{bottom:0}header{top:0}}@media(max-width:360px){header{gap:4px}header b{letter-spacing:0}footer{gap:4px}}
+</style>
+<canvas id="sky"></canvas><canvas id="view" aria-label="可拖动旋转的木构粒子模型"></canvas>
+<header><b>一木成塔</b><div style="flex:1"></div><button id="dust" title="保持散开，再点重聚">散开</button><button id="camera" aria-pressed="false" title="开启摄像头，本地识别手掌">手势</button><button onclick="info.showModal()">导览</button><button title="全屏" aria-label="切换全屏" onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button></header><div id="handState" role="status">点击木塔展开</div>
+<article><h1></h1><small id="sub"></small></article><nav></nav>
+<footer><button id="spin">Ⅱ　自动旋转</button><section><span>合</span><input id="amount" type="range" min="0" max="100" value="0" aria-label="拆解程度"><span>拆</span><output id="pct">0%</output></section><section><button aria-label="缩小" onclick="magnify(.83)">－</button><button aria-label="放大" onclick="magnify(1.2)">＋</button></section><button id="reset">↺　复位</button></footer>
+<dialog id="info"><button style="float:right" onclick="info.close()">关闭 ×</button><b>一木成塔</b><p id="copy"></p><p>山西应县佛宫寺释迦塔，始建于辽清宁二年（1056），高 67.31 米。底层重檐，向上再数四层，六道屋檐下藏着九层空间。</p><p>用底栏的加减号缩放，或在触控板上捏合。点塔展开，再点任一层查看构件。单层中点击拆合，点「全塔」返回，拖动旋转，滚轮拆合。开启手势后，正对镜头张掌展开，握拳合拢。单伸食指移动可旋转，伸出食指与中指比 V 可打散粒子。散开后仅点击「重聚」才能收回。画面仅在本机处理。再次点击关闭摄像头。按 1–4 切换视图。拖动模型改变角度，用滑杆拆合。柱网篇可向上拖至俯视，观察两圈八角。金色表示主体，朱色突出暗层，青色标出内圈。</p><p>本作采用程序化粒子绘制。比例、构件数量及斗拱组合为艺术化示意，未经实测校准。<br><a href="https://www.qinshui.gov.cn/ztzl_369/2023nzt/sszh_12/202307/t20230714_1823137.shtml" target="_blank">年代与塔高</a>　<a href="https://gj.yuanlin.com/Html/Detail/2016-8/194_2.html" target="_blank">木构关系</a></p></dialog>
+<script>
+const $=s=>document.querySelector(s),pages=[
+['整塔','应县木塔','YINGXIAN WOODEN PAGODA','辽 · 清宁二年　｜　公元 1056 年','八角六檐，塔高 67.31 米。沿着层层挑起的檐角向上看，猜猜这座木塔里藏着几层？','揭开暗层','M12 1V5L4 9H20L12 5M7 10L3 14H21L17 10M7 15L2 19H22L17 15M6 19V22H18V19'],
+['分层','明五暗四','NINE LEVELS','五个明层　／　四个暗层','檐下的朱色斜撑，标出了四个暗层。它们藏在相邻明层之间，将上下两层的木架连在一起。','走进柱网','M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17'],
+['柱网','双圈柱网','OCTAGONAL FRAMES','外槽檐柱　／　内槽金柱','从上方看，金色外柱围着青色内柱。拉动滑杆，提起横梁，观察两圈八角如何相连。','细看斗拱','M8 2H16L22 8V16L16 22H8L2 16V8ZM10 7H14L17 10V14L14 17H10L7 14V10Z'],
+['斗拱','斗拱出挑','BRACKET SET','柱头　／　栌斗　／　拱与枋','从柱头的栌斗向上看，弓形的拱逐层伸展。把滑杆推回左侧，看小斗如何托住上一层横木。','重聚成塔','M2 4V8H22V4M5 10V14H19V10M9 14V22H15V14M12 2V12']];
+let zoom=1,mode=0,angle=.22,tilt=.08,auto=true,split=0,down=null,start=0,W,H,S,X,Y,D,mx=-500,my=-500;
+pages.forEach((p,i)=>$('nav').insertAdjacentHTML('beforeend','<button onclick="go('+i+')"><span>0'+(i+1)+'</span>'+p[0]+'</button>'))
+function rotate(v){auto=v;spin.textContent=v?'Ⅱ　自动旋转':'▷　继续旋转'}
+function update(v){if(burst>=0){amount.value=0;return}if(!active)statusLine.textContent=focus>=0?"点击拆合 · 选全塔返回":mode<2?(v>28?"点击任一层查看构件":"点击木塔展开"):"";amount.value=v;pct.value=amount.value+'%'}
+let burst=-1,motion=0,returnTime=0,anchor=null,velocityX=0,velocityY=0
+function lockView(lock){
+ document.querySelectorAll('nav button,footer button,#amount').forEach(el=>el.disabled=lock)
+ statusLine.textContent=lock?'点击「重聚」收回':'点击木塔展开'
+}
+function finish(){
+ burst=-1;motion=0;returnTime=0;dust.textContent='散开';lockView(false)
+}
+function scatter(){
+ if(burst>=0){if(!returnTime)returnTime=performance.now();return}
+ if(mode!==0){let a=angle;go(0);angle=a;start=-10000}
+ zoom=1;tilt=.075;split=0;update(0);burst=performance.now();dust.textContent='重聚';lockView(true)
+}
+dust.onclick=scatter
+function go(i){
+if(burst>=0)return;velocityX=velocityY=0
+
+zoom=1;rail.style.display=i===1?"grid":"none";selectFloor(-1);mode=i;let p=pages[i];$('h1').textContent=p[1];sub.innerHTML=['辽 · 清宁二年','五明层 · 四暗层','内槽 · 外槽','柱头 · 栌斗'][i]+'<i>应县</i>';copy.textContent=p[4];
+document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+angle=i===3?-.6:.21;tilt=[.075,.12,.87,.35][i];rotate(true);update([0,85,36,60][i]);start=performance.now()}
+reset.onclick=()=>go(mode);spin.onclick=()=>rotate(!auto);amount.oninput=()=>update(amount.value)
+onkeydown=e=>{if(!info.open&&/^[1-4]$/.test(e.key))go(+e.key-1)}
+let press,travel=0,oldAuto
+function expand(open){
+ if(burst>=0)return
+ if(mode<2&&focus<0&&mode!==Number(open)){
+ let a=angle,b=tilt,r=auto
+ go(+open);angle=a;tilt=b;rotate(r);start=-10000
+ }
+ update(open?100:0)
+}
+let pinch=0
+const gap=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)
+view.addEventListener('touchstart',e=>{if(e.touches.length===2){pinch=gap(e);down=null;travel=999}},{passive:true})
+view.addEventListener('touchmove',e=>{if(e.touches.length===2&&pinch&&burst<0){let now=gap(e);magnify(now/pinch);pinch=now}},{passive:true})
+view.onpointerdown=e=>{
+ if(burst>=0||!e.isPrimary||e.button!==0)return
+ view.setPointerCapture(e.pointerId);press=down=e;travel=0;oldAuto=auto;rotate(false)
+}
+view.onpointermove=e=>{
+ if(!e.isPrimary)return
+ mx=e.clientX;my=e.clientY
+ if(down){travel=Math.max(travel,Math.hypot(mx-press.clientX,my-press.clientY))
+ if(travel>6){angle+=(mx-down.clientX)*.009;tilt=Math.max(-.55,Math.min(1.57,tilt+(down.clientY-my)*.007));down=e}}
+}
+view.onlostpointercapture=view.onpointerup=view.onpointercancel=e=>{
+ if(!down||down.pointerId!==e.pointerId)return
+ if(e.type==='pointerup'&&travel<=6){rotate(oldAuto);tap(e.clientX,e.clientY)}
+ down=null;mx=-500
+}
+const camera=$('#camera'),statusLine=$('#handState'),feed=document.createElement('video')
+feed.muted=true;feed.playsInline=true
+let tracker,stream,token=0,active=false,loading,prev='',held='',since=0,lastFrame=-1
+async function prepare(){
+ const {HandLandmarker}=await import('./hand/vision.mjs')
+ tracker=await HandLandmarker.createFromOptions({wasmLoaderPath:'./hand/wasm.js',wasmBinaryPath:'./hand/vision.wasm'},{baseOptions:{modelAssetPath:'./hand/hand.task'},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.65,minTrackingConfidence:.6})
+}
+function stopHand(msg=''){
+ token++;active=false;stream?.getTracks().forEach(t=>t.stop());stream=null;feed.srcObject=null
+ camera.textContent='手势';camera.setAttribute('aria-pressed','false');statusLine.textContent=msg
+ prev=held='';lastFrame=-1
+}
+function pose(p){
+ if(!p)return ''
+ const d=(a,b)=>Math.hypot((p[a].x-p[b].x)*feed.videoWidth,(p[a].y-p[b].y)*feed.videoHeight)
+ let fingers=0,curled=0,mask=0
+ for(let j of [8,12,16,20]){
+ if(d(j,0)>d(j-2,0)*1.16){fingers++;mask|=1<<(j/4-2)}
+ if(d(j,0)<d(j-2,0)*1.04)curled++
+ }
+ if(mask===1&&curled===3)return '旋转'
+ if(mask===3&&curled===2&&d(8,12)>d(5,17)*.48)return '散开'
+ return fingers===4?'展开':curled===4?'合拢':''
+}
+function control(p,v,now){
+ if(prev!==v){since=now;prev=v;anchor=null}
+ if(!v&&now-since>350)held=''
+ if(v==='旋转'&&burst<0){
+  if(now-since<110)return
+  const pt=p[8]
+  if(anchor){
+   const dx=anchor.x-pt.x,dy=anchor.y-pt.y
+   if(Math.abs(dx)+Math.abs(dy)>.009){
+    velocityX+=Math.max(-.65,Math.min(.65,dx*7))
+    velocityY+=Math.max(-.32,Math.min(.32,dy*3))
+    anchor=pt
+   }
+  }else {anchor=pt;rotate(false)}
+  held=v;statusLine.textContent='食指移动 · 旋转视角';return
+ }
+ if(v&&v!==held&&now-since>280){
+  if(v==='散开'){if(burst<0)scatter()}
+  else expand(v==='展开')
+  held=v
+ }
+ statusLine.textContent=burst>=0?(returnTime?'粒子重聚中':'点击重聚收回'):v?(held===v?'已'+v:'保持手势…'):'张掌拆 · 握拳合 · 食指转 · V 散'
+}
+function sense(id){
+ if(id!==token)return
+ try{
+ if(!info.open&&!down&&feed.readyState>=2&&lastFrame!==feed.currentTime){
+ lastFrame=feed.currentTime
+ let now=performance.now(),p=tracker.detectForVideo(feed,now).landmarks[0],v=pose(p)
+ control(p,v,now)
+ }
+ setTimeout(()=>sense(id),85)
+ }catch(e){console.error(e);stopHand('识别中断，请重新开启')}
+}
+camera.onclick=async()=>{
+ if(active)return stopHand()
+ active=true;const id=++token
+ camera.textContent='关闭手势';camera.setAttribute('aria-pressed','true')
+ statusLine.textContent='请允许使用摄像头'
+ try{
+ let s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false})
+ if(id!==token){s.getTracks().forEach(t=>t.stop());return}
+ stream=s;feed.srcObject=s
+ s.getVideoTracks()[0].onended=()=>{if(id===token)stopHand('摄像头已断开')}
+ await feed.play();if(id!==token)return
+ statusLine.textContent='正在启动本地识别…'
+ if(!tracker)await (loading??=prepare().catch(e=>{loading=null;throw e}))
+ if(id===token)sense(id)
+ }catch(e){if(id===token){console.error(e);stopHand(stream?'模型启动失败，请使用新版 Chrome':e.name==='NotAllowedError'?'未授权摄像头，可点击木塔拆合':'摄像头不可用，可点击木塔拆合')}}
+}
+addEventListener('pagehide',()=>stopHand())
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stopHand()})
+view.onpointerleave=()=>mx=-500
+function magnify(f){zoom=Math.min(3,Math.max(.6,zoom*f))}
+view.onwheel=e=>{if(burst>=0)return;e.preventDefault();if(e.ctrlKey||e.shiftKey)magnify(Math.exp(-(e.deltaY||e.deltaX)*.008));else update(+amount.value+e.deltaY*.12)}
+// Coordinates in metres, y up. Each sample carries a storey and assembly index.
+const gl=view.getContext('webgl',{alpha:true,antialias:false,preserveDrawingBuffer:true})
+if(!gl)alert('请启用浏览器硬件加速与 WebGL 后重新打开')
+const program=gl.createProgram()
+function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(program,s)}
+shader(gl.VERTEX_SHADER,`precision highp float;
+attribute vec3 pos,col,meta;
+uniform mediump float pick;uniform vec4 frame,cam,anim;uniform vec2 storm;
+uniform vec2 mouse,center;
+varying vec3 color;
+void main(){
+vec3 p=pos;
+float level=meta.x,part=meta.y,n=meta.z;
+float a=cam.x,b=cam.y,f=anim.x;
+if(anim.z<0.5){
+ if(part < -8. && n < f*2. && storm.x<.01){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
+ p.y-=33.5;
+ p.y+=(level-4.)*4.7*f;
+ if(mod(level,2.)>.5)p.xz*=1.+.18*f;
+}else{
+ if(part < -8.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
+ p.y-=anim.w;
+ p.y+=part*f*(anim.z>1.5?1.7:1.);
+}
+float t=clamp(anim.y*1.7-.66*n,0.,1.);
+p+=vec3(sin(n*841.),cos(n*473.),sin(n*611.))*t*t*23.;
+float x=p.x*cos(a)+p.z*sin(a),z=p.z*cos(a)-p.x*sin(a);
+vec3 q=vec3(x,p.y*cos(b)-z*sin(b),z*cos(b)+p.y*sin(b));
+float k=cam.z/(1.-q.z/cam.w);
+vec2 v=center+vec2(q.x,-q.y)*k;
+vec2 d=v-mouse;float m=(1.-smoothstep(0.,38.,length(d)));
+v+=m*vec2(sin(n*534.),cos(n*931.))*5.;
+gl_Position=vec4(v/frame.xy*vec2(2.,-2.)+vec2(-1.,1.),-q.z/110.,1.);
+gl_PointSize=frame.z*clamp(k*frame.w,.94,3.3)*(1.+n*.47);
+color=col*(.65+.51*n)*clamp(.87+q.z*.026,.49,1.24)+m*.22;
+if(anim.z<.5&&mod(level,2.)>.5)color=mix(color,vec3(.94,.31,.145)*(.32+n*.77)*clamp(.81+q.z*.034,.33,1.18),f*.74);
+color*=1.-.78*t;if(pick>0.)color=vec3((level+1.)*.1,0.,0.);
+if(storm.x>0.){
+ vec3 rnd=fract(vec3(n*317.19,n*913.73,n*1597.31)+pos.yzx*1.31);
+ float h=smoothstep(.22*rnd.z,.76+.24*rnd.z,storm.x);
+ float ang=1.0472*floor(rnd.x*6.)+3.9*rnd.y+storm.y*(.19+.13*rnd.z)+1.8*h+(fract(rnd.x*6.)-.5)*(.34+1.4*rnd.z*rnd.z);
+ float r=(.09+.97*sqrt(rnd.y))*(.95+.11*rnd.z);
+ vec2 cloud=vec2(cos(ang),sin(ang))*r;
+ cloud.y+=.13*sin(5.*cloud.x+storm.y);
+ gl_Position.xyz=mix(gl_Position.xyz,vec3(cloud.x,cloud.y*.79,.8-rnd.z*1.6),h);
+ gl_PointSize=mix(gl_PointSize,frame.z*(.61+.74*n),h);
+ color=mix(color,vec3(1.,.72,.41)*(.08+.87*pow(n,9.)),h);
+}
+}`)
+shader(gl.FRAGMENT_SHADER,`precision mediump float;uniform mediump float pick;varying vec3 color;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(pick>0.?color:color*(1.14-r*.52),1.);}`)
+gl.linkProgram(program);gl.useProgram(program);gl.enable(gl.DEPTH_TEST)
+const loc=name=>gl.getUniformLocation(program,name)
+const picking=loc('pick');const u=['frame','cam','anim','mouse','center','storm'].map(loc)
+const mobile=matchMedia("(pointer:coarse)").matches||innerWidth<760;let data=new Float32Array(mobile?16000000:40000000),cursor=0,layer=0,part=0,models=[],ranges=[],density=mobile?.56:1.65
+const wood=[.69,.34,.17],lit=[1,.76,.43],tile=[.37,.435,.46],edge=[.94,.82,.62],deep=[.32,.17,.105],red=[.78,.27,.12],blue=[.26,.79,.82],stone=[.57,.52,.43]
+let seed=1056;const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),pi=Math.PI,mix=(a,b,t)=>a+(b-a)*t
+function dot(x,y,z,c,l=1){data[cursor++]=x;data[cursor++]=y;data[cursor++]=z;data[cursor++]=c[0]*l;data[cursor++]=c[1]*l;data[cursor++]=c[2]*l;data[cursor++]=layer;data[cursor++]=part;data[cursor++]=R()}
+function save(){
+let buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,cursor),gl.STATIC_DRAW);models.push([buffer,cursor/9]);cursor=0}
+function beam(A,B,w,h,c,bright=1){
+let [x,y,z]=A,dx=B[0]-x,dy=B[1]-y,dz=B[2]-z,L=Math.hypot(dx,dy,dz),r=Math.hypot(dx,dz),cs=r?dx/r:1,sn=r?dz/r:0
+let count=Math.ceil((L*(w+h)+w*h)*density*125)
+for(let j=0;j<count;j++){
+let a=R()-.5,b=R()-.5,t=R(),side=R()*(L*(w+h)+w*h),v=R()>.5?.5:-.5,light=.84
+if(side<L*w){b=v;light=v>0?1.22:.57}else if(side<L*(w+h)){a=v;light=.74+.25*v}else{t=v+.5;light=1.1}
+a*=w;b*=h;dot(x+t*dx-sn*a-cs*b*dy/L,y+t*dy+b*r/L,z+t*dz+cs*a-sn*b*dy/L,c,bright*light)
+}}
+function post(P,h,r,c){
+for(let j=0;j<395*r*h*density;j++){
+let a=R()*2*pi;dot(P[0]+r*Math.cos(a),P[1]+R()*h,P[2]+r*Math.sin(a),c,.87+.35*Math.cos(a+2))}}
+function side(i){let a=i*pi/4,s=Math.sin(a),c=Math.cos(a)
+return (r,y,t=0)=>[s*r*.92388+c*r*.38268*t,y,c*r*.92388-s*r*.38268*t]}
+function band(F,r,y,w,h,c){beam(F(r,y,-1),F(r,y,1),w,h,c)}
+function roof(F,r,y,inner,rise){
+let n=Math.round(r*4.2)
+function pt(t,v){let rad=mix(r,inner,v),p=F(rad,y+rise*(.48*v+.52*v*v)+.96*Math.pow(Math.abs(t),4)*(1-v),t);return p}
+for(let j=0;j<(mobile?8300:24600)*(rise>4?1.65:1);j++){
+let t=R()*2-1,v=R(),p=pt(t,v),rib=Math.cos(t*n*pi)
+p[1]+=.049*rib
+dot(...p,tile,(.89+.44*rib)*(.84+.18*Math.cos(v*90)))}
+for(let k=0;k<=n;k++){
+let t=k*2/n-1,p=pt(t,0),q=pt(t,.22);p[1]-=.18;q[1]-=.19;beam(p,q,.115,.14,wood)
+for(let j=0;j<9;j++)dot(p[0]+R()*.1,p[1]+R()*.1,p[2],lit)}
+for(let j=0;j<27;j++){
+let t=j/13.5-1
+beam(pt(t,0),pt(t+1/13.5,0),.14,.17,edge)
+if(j<9)beam(pt(1,j/9),pt(1,(j+1)/9),.27,.31,lit)}
+let p=pt(1,0);post(p,.45,.09,lit);post([p[0],p[1]-.86,p[2]],.76,.027,lit);post([p[0],p[1]-.98,p[2]],.22,.12,lit)
+}
+const base=[0,14,16.6,24,26.6,34,36.6,44,46.6,67.3]
+for(layer=0;layer<9;layer++){
+let begin=cursor/9,k=layer/2|0,r=12.7-k*.68,y=base[layer],top=base[layer+1],dark=layer%2
+for(let i=0;i<8;i++){
+let F=side(i)
+part=-3
+if(!layer){for(let j=0;j<6;j++)band(F,18.6-j*.22,.15+j*.31,.65,.32,stone)
+for(let j=0;j<3;j++)post(F(15.35,1.8,j*2/3-1),4.18,.3,red)
+band(F,15.35,5.8,.52,.44,lit);roof(F,18.7,6.2,12.4,2.35)}
+if(dark){
+part=-10
+for(let j=0;j<36;j++){
+let t=j/18-1
+beam(F(r+.3,y+.08,t),F(r+.3,top-.26,t),.18,.275,j%12===0?wood:deep)
+}
+band(F,r+.46,top-.38,.3,.19,wood)
+}
+let floor=y+(!layer?1.8:0),cap=dark?top-.18:y+(layer?4.2:10.55)
+part=-1.7
+band(F,r,floor,.54,.36,wood);band(F,r*.51,floor,.5,.35,wood)
+part=0
+for(let j=0;j<3;j++){
+let t=j*2/3-1
+post(F(r,floor,t),cap-floor,.29,red)
+if(dark){beam(F(r,floor,t),F(r,cap,t+2/3),.32,.32,red);beam(F(r,cap,t),F(r,floor,t+2/3),.25,.25,wood)}
+else{
+let h=cap-floor
+if(j!==1) {
+beam(F(r-.31,floor+.5*h,t),F(r-.31,floor+.5*h,t+.666),.16,h*.97,[.49,.31,.21],.73)
+}
+for(let m=1;m<12;m++){
+let u=t+m/18
+if(j===1&&m>2&&m<10)continue
+beam(F(r-.17,floor,u),F(r-.17,cap,u),.085,.09,m%3?deep:wood)}
+for(let m of [.24,.73,.87])beam(F(r-.14,floor+h*m,t),F(r-.14,floor+h*m,t+.666),.13,.13,wood)
+}}
+post(F(r*.51,floor,-1),cap-floor,.36,wood)
+if(!dark&&layer){
+for(let j=0;j<10;j++)post(F(r+1.35,floor,j/5-1),1.14,.067,lit)
+for(let j of [.12,.48,1])band(F,r+1.35,floor+j,.12,.105,lit)
+band(F,r+1.27,floor-.13,.58,.28,edge)}
+part=1.6
+for(let t of [-1,-.333,.333])beam(F(r*.51,cap,t),F(r+.8,cap,t),.34,.42,wood)
+band(F,r,cap,.55,.5,wood);band(F,r*.51,cap,.41,.38,lit)
+if(!dark){
+part=3
+for(let j=0;j<6;j++){
+let t=j/3-1
+for(let l=0;l<4;l++){
+let d=r+l*.57,h=cap+.33+l*.275,a=(.28+l*.12)/(.383*d)
+beam(F(r-.14,h,t),F(d+.48,h,t),.23,.21,wood)
+beam(F(d,h+.14,t-a),F(d,h+.14,t+a),.23,.2,l%2?lit:wood)
+for(let e of [-1,1])post(F(d,h+.2,t+e*a),.2,.129,lit)}}
+band(F,r+2.14,cap+1.54,.45,.29,wood)
+part=5.4
+roof(F,r+3.6,cap+1.93,k===4?.48:r-1,k===4?8.2:1.95)
+if(k===4&&i===0){
+part=8;post([0,60.7,0],6.6,.13,lit)
+for(let j=0;j<13;j++)post([0,60.8+j*.39,0],.21,1.37-j*.088,lit)
+post([0,66.3,0],.55,.3,lit)}
+}}
+ranges.push([begin,cursor/9-begin])}
+save()
+layer=0;density=mobile?3:7
+for(let i=0;i<8;i++){
+let F=side(i)
+part=-2
+for(let r of [12,6])band(F,r,-3,.6,.4,stone)
+part=0
+for(let t of [-1,-1/3,1/3])post(F(12,-3,t),6,.34,lit)
+post(F(6,-3,-1),6,.44,blue)
+part=2
+for(let r of [12,6])band(F,r,3,.54,.59,r===12?lit:blue)
+part=4
+for(let t of [-1,-1/3,1/3])beam(F(6,3.53,t),F(13,3.53,t),.38,.53,wood)}
+save()
+density=mobile?45:110
+part=-1;post([0,-2.35,0],1.41,.49,red)
+function block(x,y,z,w,h,d,c){beam([x-w/2,y,z],[x+w/2,y,z],d,h,c)}
+part=-.56
+for(let j=0;j<6;j++)block(0,-.91+j*.081,0,.84+j*.095,.085,.85+j*.095,wood)
+for(let j=0;j<3;j++){
+let y=-.26+.64*j,r=1.2+j*.51;part=j*.49-.18
+for(let axis of [-1,1]){
+for(let l=0;l<4;l++){
+let len=(r-.53+l*.176)*2
+block(0,y+l*.09,0,axis<0?len:.4,.093,axis<0?.4:len,j%2?wood:lit)}
+for(let s of [-1,1]){
+let x=axis<0?(r-.22)*s:0,z=axis>0?(r-.22)*s:0
+for(let l=0;l<3;l++)block(x,y+.35+l*.105,z,.4+l*.072,.106,.4+l*.072,red)
+}}}
+part=1.38
+for(let s of [-1,1])block(0,1.84,s*2,5.55,.45,.5,wood)
+save()
+data=null;console.log('Point counts',models.map(m=>m[1]))
+let focus=-1
+const rail=document.createElement('div');document.body.append(rail);rail.id='rail'
+rail.innerHTML=['全塔','明一','暗一','明二','暗二','明三','暗三','明四','暗四','明五'].map((s,i)=>'<button onclick="selectFloor('+(i-1)+')">'+s+'</button>').join('')
+function tap(x,y){
+ if(burst>=0)return
+ if(mode<2&&focus<0&&split>.28){
+  const i=pickLayer(x,y)
+  if(i>=0){
+   if(mode===0)go(1)
+   selectFloor(i);rotate(false)
+  }else expand(false)
+ }else expand(+amount.value<50)
+}
+function pickLayer(x,y){
+ const size=17,mid=8,px=Math.round(x*D)-mid,py=view.height-Math.round(y*D)-mid
+ const pixels=new Uint8Array(size*size*4)
+ gl.enable(gl.SCISSOR_TEST);gl.scissor(px,py,size,size)
+ gl.uniform1f(picking,1);renderPoints(performance.now())
+ gl.readPixels(px,py,size,size,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+ gl.uniform1f(picking,0);gl.disable(gl.SCISSOR_TEST);renderPoints(performance.now())
+ let best=-1,min=200
+ for(let j=0;j<size*size;j++){
+  if(!pixels[4*j+3])continue
+  let d=(j%size-mid)**2+(Math.floor(j/size)-mid)**2
+  if(d<min){min=d;best=Math.round(pixels[j*4]/25.5)-1}
+ }
+ return best
+}
+function selectFloor(i){
+ if(burst>=0)return
+
+zoom=1;focus=i;rail.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('chosen',j===i+1))
+copy.textContent=i<0?pages[1][4]:i%2?'暗层 · 交叉斜撑位于两道水平木架之间。拖动滑杆分离上下梁枋，俯看内外柱圈。':['第一明层 · 外围增设一圈副阶，形成重檐。拆开下檐，观察里面通高的木柱。','第二明层 · 俯视平座外缘的栏杆，观察回廊如何绕塔身一周。','第三明层 · 从外向内依次看栏杆、外柱与内柱。拉开屋盖，查看柱顶横梁。','第四明层 · 看屋面下方成排的斗拱，如何从柱头向外挑出。','第五明层 · 八条屋脊向塔心汇聚。拉开塔刹与攒尖顶，俯看檐下木架。'][i/2]
+tilt=i<0?.12:.16
+$('h1').textContent=i<0?'明五暗四':'第'+'一二三四五'[i>>1]+(i%2?'暗层':'明层')
+sub.textContent=i<0?'五明层 · 四暗层':i%2?'梁枋 · 斜撑 · 柱网':i===8?'塔刹 · 屋盖 · 斗拱 · 柱网':i===0?'屋盖 · 斗拱 · 柱网 · 副阶':'屋盖 · 斗拱 · 梁枋 · 柱网'
+if(i>=0){split=0;start=-10000}
+update(100)
+if(!active)statusLine.textContent=i<0?'点击任一层查看构件':'点击拆合 · 选全塔返回'}
+function resize(){
+W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio,mobile?1.6:2)
+for(let c of [sky,view]){c.width=W*D;c.height=H*D}
+gl.viewport(0,0,view.width,view.height)
+let small=W/H<=1.1
+X=W*.5;Y=H*(small?.485:.466);S=Math.min(H*(small?.535:.81),W*(small?1.32:.83))
+let ctx=sky.getContext('2d');ctx.scale(D,D)
+let g=ctx.createRadialGradient(X,Y,0,X,Y,Math.max(W*.52,H*.7))
+g.addColorStop(0,'#39332b');g.addColorStop(.58,'#1b1a18');g.addColorStop(1,'#0d0e0f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)
+for(let j=0;j<W*H*.18;j++){ctx.fillStyle=j%2?'#fff9de08':'#00000014';ctx.fillRect(R()*W,R()*H,1,1)}
+for(let j=0;j<610;j++){ctx.fillStyle='rgba(255,215,157,'+R()**4*.45+')';ctx.fillRect(R()*W,R()*H,1.3,1.3)}
+}
+onresize=resize;resize()
+let last=0
+function draw(now){
+let dt=Math.min(.08,(now-last)/1000);last=now
+let ease=1-Math.exp(-dt*13)
+angle+=velocityX*ease;tilt=Math.min(1.57,Math.max(-.55,tilt+velocityY*ease))
+velocityX*=1-ease;velocityY*=1-ease
+if(auto)angle+=dt*.07
+if(burst>=0){
+ let elapsed=(now-burst)/1000
+ if(returnTime)motion=Math.max(0,motion-dt/2.25)
+ else motion=Math.max(0,Math.min(1,elapsed/1.8))
+ if(!motion&&returnTime)finish()
+}
+gl.uniform2f(u[5],motion,burst<0?0:Math.min(1.8,(now-burst)/1000)+.07*Math.max(0,(now-burst)/1000-1.8))
+split+=(amount.value/100-split)*(1-Math.exp(-dt*5))
+renderPoints(now);requestAnimationFrame(draw)}
+function renderPoints(now){
+let solo=mode===1&&focus>=0,full=mode<2&&!solo
+let span=full?69+split*38:solo?(focus===0?40:focus===8?32:focus%2?23:29)+split*9:mode===2?32:8+split*2
+let factor=full?1:Math.min(.81,W*.43/S)
+if(W/H<=1.1&&!full)factor=Math.min(.89,W*.85/S)
+let scale=S/span*factor*zoom
+gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+let [buf,n]=models[Math.max(0,mode-1)]
+gl.bindBuffer(gl.ARRAY_BUFFER,buf)
+;['pos','col','meta'].forEach((name,i)=>{let l=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,36,i*12)})
+gl.uniform4f(u[0],W,H,D*(mobile?1.26:1),mode===3?.016:mode===2?.066:.127)
+gl.uniform4f(u[1],angle,tilt,scale,mode===3?24:full?180:99)
+gl.uniform4f(u[2],split,Math.max(0,1-(now-start)/970),full?0:solo?2:1,solo?(base[focus]+base[focus+1])/2+split*(focus%2?0:2.8):0)
+gl.uniform2f(u[3],mx,my);gl.uniform2f(u[4],X,Y)
+gl.drawArrays(gl.POINTS,solo?ranges[focus][0]:0,solo?ranges[focus][1]:n)
+}
+if(!document.documentElement.requestFullscreen)document.querySelector("header button:last-child").hidden=true;go(0);statusLine.textContent="点击木塔展开";requestAnimationFrame(draw)
+</script>
+</html>
