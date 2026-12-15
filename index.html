@@ -59,7 +59,7 @@ const $=s=>document.querySelector(s),pages=[
 ['分层','明五暗四','NINE LEVELS','五个明层　／　四个暗层','檐下的朱色斜撑，标出了四个暗层。它们藏在相邻明层之间，将上下两层的木架连在一起。','走进柱网','M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17'],
 ['柱网','双圈柱网','OCTAGONAL FRAMES','外槽檐柱　／　内槽金柱','从上方看，金色外柱围着青色内柱。拉动滑杆，提起横梁，观察两圈八角如何相连。','细看斗拱','M8 2H16L22 8V16L16 22H8L2 16V8ZM10 7H14L17 10V14L14 17H10L7 14V10Z'],
 ['斗拱','斗拱出挑','BRACKET SET','柱头　／　栌斗　／　拱与枋','从柱头的栌斗向上看，弓形的拱逐层伸展。把滑杆推回左侧，看小斗如何托住上一层横木。','重聚成塔','M2 4V8H22V4M5 10V14H19V10M9 14V22H15V14M12 2V12']];
-let zoom=1,mode=0,angle=.22,tilt=.08,auto=true,split=0,down=null,start=0,W,H,S,X,Y,D,mx=-500,my=-500;
+let zoom=1,mode=0,angle=.22,tilt=.08,auto=true,split=0,splitSpeed=0,down=null,start=0,W,H,S,X,Y,D,mx=-500,my=-500;
 pages.forEach((p,i)=>$('nav').insertAdjacentHTML('beforeend','<button onclick="go('+i+')"><span>0'+(i+1)+'</span>'+p[0]+'</button>'))
 function rotate(v){auto=v;spin.textContent=v?'Ⅱ　自动旋转':'▷　继续旋转'}
 function update(v){if(burst>=0){amount.value=0;return}if(!active)statusLine.textContent=focus>=0?"点击拆合 · 选全塔返回":mode<2?(v>28?"点击任一层查看构件":"点击木塔展开"):"";amount.value=v;pct.value=amount.value+'%'}
@@ -74,23 +74,26 @@ function finish(){
 function scatter(){
  if(burst>=0){if(!returnTime)returnTime=performance.now();return}
  if(mode!==0){let a=angle;go(0);angle=a;start=-10000}
- start=-10000;zoom=1;tilt=.075;split=0;update(0);burst=performance.now();dust.textContent='重聚';lockView(true)
+ start=-10000;zoom=1;tilt=.075;split=splitSpeed=0;update(0);burst=performance.now();dust.textContent='重聚';lockView(true)
 }
 dust.onclick=scatter
-function go(i){
+function go(i,resetView=false){
+ if(!resetView&&mode<2&&i<2&&mode!==i&&focus<0)return expand(i===1)
+
 if(burst>=0)return;velocityX=velocityY=0
 
 zoom=1;rail.style.display=i===1?"grid":"none";selectFloor(-1);mode=i;let p=pages[i];$('h1').textContent=p[1];sub.innerHTML=['辽 · 清宁二年','五明层 · 四暗层','内槽 · 外槽','柱头 · 栌斗'][i]+'<i>应县</i>';copy.textContent=p[4];
 document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
 angle=i===3?-.6:.21;tilt=[.075,.12,.87,.35][i];rotate(true);update([0,85,36,60][i]);start=performance.now()}
-reset.onclick=()=>go(mode);spin.onclick=()=>rotate(!auto);amount.oninput=()=>update(amount.value)
+reset.onclick=()=>go(mode,true);spin.onclick=()=>rotate(!auto);amount.oninput=()=>update(amount.value)
 onkeydown=e=>{if(!info.open&&/^[1-4]$/.test(e.key))go(+e.key-1)}
 let press,travel=0,oldAuto
 function expand(open){
  if(burst>=0)return
  if(mode<2&&focus<0&&mode!==Number(open)){
- let a=angle,b=tilt,r=auto
- go(+open);angle=a;tilt=b;rotate(r);start=-10000
+ let a=angle,b=tilt,r=auto,z=zoom,s=split,v=splitSpeed,entry=start
+ go(+open,true);angle=a;tilt=b;rotate(r);zoom=z;split=s;splitSpeed=v
+ start=performance.now()-Math.min(1,(performance.now()-entry)/(open?4550:2450))*(open?2450:4550)
  }
  update(open?100:0)
 }
@@ -118,7 +121,7 @@ feed.muted=true;feed.playsInline=true
 let tracker,stream,token=0,active=false,loading,prev='',held='',since=0,lastFrame=-1
 async function prepare(){
  const {HandLandmarker}=await import('./hand/vision.mjs')
- tracker=await HandLandmarker.createFromOptions({wasmLoaderPath:'./hand/wasm.js',wasmBinaryPath:'./hand/vision.wasm'},{baseOptions:{modelAssetPath:'./hand/hand.task'},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.65,minTrackingConfidence:.6})
+ tracker=await HandLandmarker.createFromOptions({wasmLoaderPath:'./hand/wasm.js',wasmBinaryPath:'./hand/vision.wasm'},{baseOptions:{modelAssetPath:'./hand/hand.task'},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.55,minTrackingConfidence:.52})
 }
 function stopHand(msg=''){
  token++;active=false;stream?.getTracks().forEach(t=>t.stop());stream=null;feed.srcObject=null
@@ -130,7 +133,7 @@ function pose(p){
  const d=(a,b)=>Math.hypot((p[a].x-p[b].x)*feed.videoWidth,(p[a].y-p[b].y)*feed.videoHeight)
  let fingers=0,curled=0,mask=0
  for(let j of [8,12,16,20]){
- if(d(j,0)>d(j-2,0)*1.16){fingers++;mask|=1<<(j/4-2)}
+ if(d(j,0)>d(j-2,0)*1.13){fingers++;mask|=1<<(j/4-2)}
  if(d(j,0)<d(j-2,0)*1.04)curled++
  }
  if(mask===1&&curled===3)return '旋转'
@@ -139,21 +142,21 @@ function pose(p){
 }
 function control(p,v,now){
  if(prev!==v){since=now;prev=v;anchor=null}
- if(!v&&now-since>350)held=''
+ if(!v&&now-since>190)held=''
  if(v==='旋转'&&burst<0){
-  if(now-since<110)return
+  if(now-since<45)return
   const pt=p[8]
   if(anchor){
    const dx=anchor.x-pt.x,dy=anchor.y-pt.y
-   if(Math.abs(dx)+Math.abs(dy)>.009){
-    velocityX+=Math.max(-.65,Math.min(.65,dx*7))
-    velocityY+=Math.max(-.32,Math.min(.32,dy*3))
+   if(Math.abs(dx)+Math.abs(dy)>.0055){
+    velocityX+=Math.max(-.65,Math.min(.65,dx*8.3))
+    velocityY+=Math.max(-.32,Math.min(.32,dy*3.6))
     anchor=pt
    }
   }else {anchor=pt;rotate(false)}
   held=v;statusLine.textContent='食指移动 · 旋转视角';return
  }
- if(v&&v!==held&&now-since>280){
+ if(v&&v!==held&&now-since>=(v==='散开'?240:115)){
   if(v==='散开'){if(burst<0)scatter()}
   else expand(v==='展开')
   held=v
@@ -168,7 +171,7 @@ function sense(id){
  let now=performance.now(),p=tracker.detectForVideo(feed,now).landmarks[0],v=pose(p)
  control(p,v,now)
  }
- setTimeout(()=>sense(id),85)
+ setTimeout(()=>sense(id),38)
  }catch(e){console.error(e);stopHand('识别中断，请重新开启')}
 }
 camera.onclick=async()=>{
@@ -438,7 +441,7 @@ copy.textContent=i<0?pages[1][4]:i%2?'暗层 · 交叉斜撑位于两道水平�
 tilt=i<0?.12:.16
 $('h1').textContent=i<0?'明五暗四':'第'+'一二三四五'[i>>1]+(i%2?'暗层':'明层')
 sub.textContent=i<0?'五明层 · 四暗层':i%2?'梁枋 · 斜撑 · 柱网':i===8?'塔刹 · 屋盖 · 斗拱 · 柱网':i===0?'屋盖 · 斗拱 · 柱网 · 副阶':'屋盖 · 斗拱 · 梁枋 · 柱网'
-split=0;start=performance.now()
+split=splitSpeed=0;start=performance.now()
 update(100)
 if(!active)statusLine.textContent=i<0?'点击任一层查看构件':'点击拆合 · 选全塔返回'}
 function resize(){
@@ -455,22 +458,32 @@ for(let j=0;j<610;j++){ctx.fillStyle='rgba(255,215,157,'+R()**4*.45+')';ctx.fill
 }
 onresize=resize;resize()
 let last=0
+let slowFrames=0,step=1
 function draw(now){
 let dt=Math.min(.08,(now-last)/1000);last=now
-let ease=1-Math.exp(-dt*13)
+if(step===1&&mode<2&&focus<0&&!document.hidden){
+ slowFrames=Math.max(0,slowFrames+(dt>.037?1:-1))
+ if(slowFrames>=9)step=2
+}
+let ease=1-Math.exp(-dt*18)
 angle+=velocityX*ease;tilt=Math.min(1.57,Math.max(-.55,tilt+velocityY*ease))
 velocityX*=1-ease;velocityY*=1-ease
 if(auto)angle+=dt*.07
 if(burst>=0){
  let elapsed=(now-burst)/1000
- if(returnTime)motion=Math.max(0,motion-dt/3.1)
+ if(returnTime)motion=Math.max(0,motion-dt/2.5)
  else motion=Math.max(0,Math.min(1,elapsed/1.8))
  if(!motion&&returnTime)finish()
 }
 gl.uniform2f(u[5],motion,burst<0?0:Math.min(1.8,(now-burst)/1000)+.07*Math.max(0,(now-burst)/1000-1.8))
 let elapsed=now-start
 let deploy=mode===1&&focus>=0?Math.max(0,Math.min(1,(elapsed-620)/1060)):1
-split+=(deploy*amount.value/100-split)*(1-Math.exp(-dt*5))
+// Critically damped motion keeps velocity continuous even on a mid-flight reversal.
+const goal=deploy*amount.value/100, omega=10, delta=split-goal
+const impulse=splitSpeed+omega*delta, decay=Math.exp(-omega*dt)
+split=goal+(delta+impulse*dt)*decay
+splitSpeed=(splitSpeed-omega*impulse*dt)*decay
+if(Math.abs(goal-split)<.0001&&Math.abs(splitSpeed)<.001){split=goal;splitSpeed=0}
 renderPoints(now);requestAnimationFrame(draw)}
 function renderPoints(now){
 let solo=mode===1&&focus>=0,full=mode<2&&!solo
@@ -480,13 +493,14 @@ if(W/H<=1.1&&!full)factor=Math.min(.89,W*.85/S)
 let scale=S/span*factor*zoom
 gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
 let [buf,n]=models[Math.max(0,mode-1)]
+const stride=full?step:1
 gl.bindBuffer(gl.ARRAY_BUFFER,buf)
-;['pos','col','meta'].forEach((name,i)=>{let l=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,36,i*12)})
-gl.uniform4f(u[0],W,H,D*(mobile?1.26:1),mode===3?.016:mode===2?.066:.127)
+;['pos','col','meta'].forEach((name,i)=>{let l=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,36*stride,i*12)})
+gl.uniform4f(u[0],W,H,D*(mobile?1.26:1)*(stride===2?1.23:1),mode===3?.016:mode===2?.066:.127)
 gl.uniform4f(u[1],angle,tilt,scale,mode===3?24:full?180:99)
 gl.uniform4f(u[2],split,Math.min(1,Math.max(0,(now-start)/(solo?1800:mode===0?4550:mode===1?2450:2700))),full?0:solo?2:1,solo?(base[focus]+base[focus+1])/2+split*(focus%2?0:2.8):0)
 gl.uniform2f(u[3],mx,my);gl.uniform2f(u[4],X,Y)
-gl.drawArrays(gl.POINTS,solo?ranges[focus][0]:0,solo?ranges[focus][1]:n)
+gl.drawArrays(gl.POINTS,solo?ranges[focus][0]:0,solo?ranges[focus][1]:Math.floor(n/stride))
 }
 if(!document.documentElement.requestFullscreen)document.querySelector("header button:last-child").hidden=true;go(0);statusLine.textContent="点击木塔展开";requestAnimationFrame(draw)
 </script>
