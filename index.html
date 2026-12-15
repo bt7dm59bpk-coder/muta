@@ -74,7 +74,7 @@ function finish(){
 function scatter(){
  if(burst>=0){if(!returnTime)returnTime=performance.now();return}
  if(mode!==0){let a=angle;go(0);angle=a;start=-10000}
- zoom=1;tilt=.075;split=0;update(0);burst=performance.now();dust.textContent='重聚';lockView(true)
+ start=-10000;zoom=1;tilt=.075;split=0;update(0);burst=performance.now();dust.textContent='重聚';lockView(true)
 }
 dust.onclick=scatter
 function go(i){
@@ -216,8 +216,29 @@ if(anim.z<0.5){
  p.y-=anim.w;
  p.y+=part*f*(anim.z>1.5?1.7:1.);
 }
-float t=clamp(anim.y*1.7-.66*n,0.,1.);
-p+=vec3(sin(n*841.),cos(n*473.),sin(n*611.))*t*t*23.;
+// Assembly order follows elevation for the tower and joint groups for details.
+float t=0.,glint=0.;
+if(anim.y<1.){
+ bool tower=anim.z<.5, joint=cam.w<30.;
+ float order=tower?pos.y/67.3:joint?(part+1.)/2.38:anim.z>1.5?(part+3.)/11.:(part+2.)/6.;
+ float delay=.62*clamp(order,0.,1.)+.09*n;
+ float progress=clamp((anim.y-delay)/.29,0.,1.);
+ float seed=fract(n*173.21);
+ if(fract(n*831.57)>.0015+.9985*smoothstep(.32,.85,progress)){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
+ t=1.-smoothstep(0.,1.,progress);
+ glint=smoothstep(.46,.84,progress)*(1.-smoothstep(.84,1.,progress));
+ float radius=tower?32.:joint?3.:14.;
+ float phi=t*(1.4+seed*2.)+6.28318*fract(n*7.11);
+ vec3 drift=vec3(cos(phi),seed-.5,sin(phi))*radius;
+ if(tower){
+  p.xz+=drift.xz*t*(.48+.62*seed);
+  p.y+=t*(drift.y-10.);
+ }else{
+  p.y+=radius*t*(.6+seed*.4);
+  p.xz*=1.+t*(joint?.15:.65);
+  p.xz+=drift.xz*t*t*.44;
+ }
+}
 float x=p.x*cos(a)+p.z*sin(a),z=p.z*cos(a)-p.x*sin(a);
 vec3 q=vec3(x,p.y*cos(b)-z*sin(b),z*cos(b)+p.y*sin(b));
 float k=cam.z/(1.-q.z/cam.w);
@@ -228,10 +249,15 @@ gl_Position=vec4(v/frame.xy*vec2(2.,-2.)+vec2(-1.,1.),-q.z/110.,1.);
 gl_PointSize=frame.z*clamp(k*frame.w,.94,3.3)*(1.+n*.47);
 color=col*(.65+.51*n)*clamp(.87+q.z*.026,.49,1.24)+m*.22;
 if(anim.z<.5&&mod(level,2.)>.5)color=mix(color,vec3(.94,.31,.145)*(.32+n*.77)*clamp(.81+q.z*.034,.33,1.18),f*.74);
-color*=1.-.78*t;if(pick>0.)color=vec3((level+1.)*.1,0.,0.);
+if(t>0.){
+ gl_PointSize*=1.-.55*t;
+ color=mix(color,vec3(1.,.67,.29)*(.2+.65*n),t)+vec3(.78,.52,.22)*glint;
+}
+if(pick>0.)color=vec3((level+1.)*.1,0.,0.);
 if(storm.x>0.){
  vec3 rnd=fract(vec3(n*317.19,n*913.73,n*1597.31)+pos.yzx*1.31);
- float h=smoothstep(.22*rnd.z,.76+.24*rnd.z,storm.x);
+ float back=clamp(1.-pos.y/67.3,0.,1.);
+ float h=smoothstep(.51*back+.08*rnd.z,.91+.09*rnd.z-.41*(1.-back),storm.x);
  float ang=1.0472*floor(rnd.x*6.)+3.9*rnd.y+storm.y*(.19+.13*rnd.z)+1.8*h+(fract(rnd.x*6.)-.5)*(.34+1.4*rnd.z*rnd.z);
  float r=(.09+.97*sqrt(rnd.y))*(.95+.11*rnd.z);
  vec2 cloud=vec2(cos(ang),sin(ang))*r;
@@ -412,7 +438,7 @@ copy.textContent=i<0?pages[1][4]:i%2?'暗层 · 交叉斜撑位于两道水平�
 tilt=i<0?.12:.16
 $('h1').textContent=i<0?'明五暗四':'第'+'一二三四五'[i>>1]+(i%2?'暗层':'明层')
 sub.textContent=i<0?'五明层 · 四暗层':i%2?'梁枋 · 斜撑 · 柱网':i===8?'塔刹 · 屋盖 · 斗拱 · 柱网':i===0?'屋盖 · 斗拱 · 柱网 · 副阶':'屋盖 · 斗拱 · 梁枋 · 柱网'
-if(i>=0){split=0;start=-10000}
+split=0;start=performance.now()
 update(100)
 if(!active)statusLine.textContent=i<0?'点击任一层查看构件':'点击拆合 · 选全塔返回'}
 function resize(){
@@ -437,12 +463,14 @@ velocityX*=1-ease;velocityY*=1-ease
 if(auto)angle+=dt*.07
 if(burst>=0){
  let elapsed=(now-burst)/1000
- if(returnTime)motion=Math.max(0,motion-dt/2.25)
+ if(returnTime)motion=Math.max(0,motion-dt/3.1)
  else motion=Math.max(0,Math.min(1,elapsed/1.8))
  if(!motion&&returnTime)finish()
 }
 gl.uniform2f(u[5],motion,burst<0?0:Math.min(1.8,(now-burst)/1000)+.07*Math.max(0,(now-burst)/1000-1.8))
-split+=(amount.value/100-split)*(1-Math.exp(-dt*5))
+let elapsed=now-start
+let deploy=mode===1&&focus>=0?Math.max(0,Math.min(1,(elapsed-620)/1060)):1
+split+=(deploy*amount.value/100-split)*(1-Math.exp(-dt*5))
 renderPoints(now);requestAnimationFrame(draw)}
 function renderPoints(now){
 let solo=mode===1&&focus>=0,full=mode<2&&!solo
@@ -456,7 +484,7 @@ gl.bindBuffer(gl.ARRAY_BUFFER,buf)
 ;['pos','col','meta'].forEach((name,i)=>{let l=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,36,i*12)})
 gl.uniform4f(u[0],W,H,D*(mobile?1.26:1),mode===3?.016:mode===2?.066:.127)
 gl.uniform4f(u[1],angle,tilt,scale,mode===3?24:full?180:99)
-gl.uniform4f(u[2],split,Math.max(0,1-(now-start)/970),full?0:solo?2:1,solo?(base[focus]+base[focus+1])/2+split*(focus%2?0:2.8):0)
+gl.uniform4f(u[2],split,Math.min(1,Math.max(0,(now-start)/(solo?1800:mode===0?4550:mode===1?2450:2700))),full?0:solo?2:1,solo?(base[focus]+base[focus+1])/2+split*(focus%2?0:2.8):0)
 gl.uniform2f(u[3],mx,my);gl.uniform2f(u[4],X,Y)
 gl.drawArrays(gl.POINTS,solo?ranges[focus][0]:0,solo?ranges[focus][1]:n)
 }
