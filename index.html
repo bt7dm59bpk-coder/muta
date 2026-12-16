@@ -405,15 +405,6 @@ beam(pt(t,0),pt(t+1/13.5,0),.14,.17,edge)
 if(j<9)beam(pt(1,j/9),pt(1,(j+1)/9),.27,.31,lit)}
 let p=pt(1,0);post(p,.45,.09,lit);post([p[0],p[1]-.86,p[2]],.76,.027,lit);for(let j=0;j<5;j++)post([p[0],p[1]-.99+j*.05,p[2]],.055,.17-j*.024,lit);post([p[0],p[1]-1.27,p[2]],.28,.022,wood)
 }
-function plaque(F,r,y,title){
- let c=document.createElement('canvas');c.width=224;c.height=64
- let g=c.getContext('2d');g.fillStyle='white';g.font='bold 49px serif';g.textAlign='center';g.fillText([...title].reverse().join(''),112,50)
- let pix=g.getImageData(0,0,224,64).data
- for(let x=0;x<224;x++)for(let j=0;j<64;j++){
-  const p=F(r,y+(32-j)*.026,(x-112)*.026/(r*.38268))
-  dot(...p,pix[4*(j*224+x)+3]>70||x<3||x>220||j<3||j>60?lit:[.105,.12,.115])
- }
-}
 const base=[0,14,16.6,24,26.6,34,36.6,44,46.6,67.3]
 for(layer=0;layer<9;layer++){
 let begin=cursor/9,k=layer/2|0,r=12.7-k*.68,y=base[layer],top=base[layer+1],dark=layer%2
@@ -464,7 +455,6 @@ for(let t of [-1,-.333,.333])beam(F(r*.51,cap,t),F(r+.8,cap,t),.34,.42,wood)
 band(F,r,cap,.55,.5,wood);band(F,r*.51,cap,.41,.38,lit)
 if(!dark){
 part=3
-if(!i&&k>=2)plaque(F,r+1.3,cap+.12,['','','释迦塔','天下奇观','峻极神工'][k])
 for(let j=0;j<6;j++){
 let t=j/3-1
 for(let l=0;l<4;l++){
