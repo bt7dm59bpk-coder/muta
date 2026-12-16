@@ -47,18 +47,20 @@ footer section:first-of-type{left:42%}footer{bottom:2%}
 #camera[aria-pressed=true]{color:#efbb76}
 @media(max-aspect-ratio:11/10){#handState{top:7%;font-size:11px}header{gap:8px}header b{font-size:14px;letter-spacing:.09em}}
 button:disabled,input:disabled{opacity:.36;cursor:default}#dust{color:#f3d19b}@media(pointer:coarse){button,#rail button{min-height:34px}input{height:26px;background:linear-gradient(#96846c,#96846c) center/100% 1px no-repeat}dialog{max-height:85dvh;overflow:auto}header button{min-width:32px}#handState{pointer-events:none}footer section:nth-of-type(2) button{width:25px}}@media(max-height:500px){#rail{top:70%}#rail button{padding:2px;min-height:25px}nav{right:3%}#handState{display:none}footer{bottom:0}header{top:0}}@media(max-width:360px){header{gap:4px}header b{letter-spacing:0}footer{gap:4px}}
+#legend{position:absolute;bottom:10%;left:50%;transform:translateX(-50%);color:#f2d7ac;font-size:14px;white-space:nowrap;pointer-events:none;text-shadow:0 1px 4px #000}
+@media(max-aspect-ratio:11/10){#legend{bottom:24%;font-size:12px}}
 </style>
 <canvas id="sky"></canvas><canvas id="view" aria-label="可拖动旋转的木构粒子模型"></canvas>
 <header><b>一木成塔</b><div style="flex:1"></div><button id="dust" title="保持散开，再点重聚">散开</button><button id="camera" aria-pressed="false" title="开启摄像头，本地识别手掌">手势</button><button onclick="info.showModal()">导览</button><button title="全屏" aria-label="切换全屏" onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button></header><div id="handState" role="status">点击木塔展开</div>
 <article><h1></h1><small id="sub"></small></article><nav></nav>
 <footer><button id="spin">Ⅱ　自动旋转</button><section><span>合</span><input id="amount" type="range" min="0" max="100" value="0" aria-label="拆解程度"><span>拆</span><output id="pct">0%</output></section><section><button aria-label="缩小" onclick="magnify(.83)">－</button><button aria-label="放大" onclick="magnify(1.2)">＋</button></section><button id="reset">↺　复位</button></footer>
-<dialog id="info"><button style="float:right" onclick="info.close()">关闭 ×</button><b>一木成塔</b><p id="copy"></p><p>山西应县佛宫寺释迦塔，始建于辽清宁二年（1056），高 67.31 米。底层重檐，向上再数四层，六道屋檐下藏着九层空间。</p><p>用底栏的加减号缩放，或在触控板上捏合。点塔展开，再点任一层查看构件。单层中点击拆合，点「全塔」返回，拖动旋转，滚轮拆合。开启手势后，正对镜头张掌展开，握拳合拢。单伸食指移动可旋转，伸出食指与中指比 V 可打散粒子。散开后仅点击「重聚」才能收回。画面仅在本机处理。再次点击关闭摄像头。按 1–4 切换视图。拖动模型改变角度，用滑杆拆合。柱网篇可向上拖至俯视，观察两圈八角。金色表示主体，朱色突出暗层，青色标出内圈。</p><p>本作采用程序化粒子绘制。比例、构件数量及斗拱组合为艺术化示意，未经实测校准。<br><a href="https://www.qinshui.gov.cn/ztzl_369/2023nzt/sszh_12/202307/t20230714_1823137.shtml" target="_blank">年代与塔高</a>　<a href="https://gj.yuanlin.com/Html/Detail/2016-8/194_2.html" target="_blank">木构关系</a></p></dialog>
+<dialog id="info"><button style="float:right" onclick="info.close()">关闭 ×</button><b>一木成塔</b><p id="copy"></p><p>山西应县佛宫寺释迦塔，始建于辽清宁二年（1056），高 67.31 米。底层重檐，向上再数四层，六道屋檐下藏着九层空间。</p><p>用底栏的加减号缩放，或在触控板上捏合。点塔展开，再点任一层查看构件。单层中点击拆合，点「全塔」返回，拖动旋转，滚轮拆合。开启手势后，正对镜头张掌展开，握拳合拢。单伸食指移动可旋转，伸出食指与中指比 V 可打散粒子。散开后仅点击「重聚」才能收回。画面仅在本机处理。再次点击关闭摄像头。按 1–4 切换视图。拖动模型改变角度，用滑杆拆合。柱网篇可向上拖至俯视，观察两圈八角。金色表示主体，朱色突出暗层，青色标出内圈。</p><p>金色与青色光点分别示意荷载经外柱与内柱下传，朱色光点标出斜撑参与侧向支撑的位置。动画不表示实际受力大小或变形。<br>本作采用程序化粒子绘制。比例、构件数量及斗拱组合为艺术化示意，未经实测校准。<br><a href="https://www.qinshui.gov.cn/ztzl_369/2023nzt/sszh_12/202307/t20230714_1823137.shtml" target="_blank">年代与塔高</a>　<a href="https://gj.yuanlin.com/Html/Detail/2016-8/194_2.html" target="_blank">木构关系</a></p></dialog>
 <script>
 const $=s=>document.querySelector(s),pages=[
-['整塔','应县木塔','YINGXIAN WOODEN PAGODA','辽 · 清宁二年　｜　公元 1056 年','八角六檐，塔高 67.31 米。沿着层层挑起的檐角向上看，猜猜这座木塔里藏着几层？','揭开暗层','M12 1V5L4 9H20L12 5M7 10L3 14H21L17 10M7 15L2 19H22L17 15M6 19V22H18V19'],
-['分层','明五暗四','NINE LEVELS','五个明层　／　四个暗层','檐下的朱色斜撑，标出了四个暗层。它们藏在相邻明层之间，将上下两层的木架连在一起。','走进柱网','M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17'],
-['柱网','双圈柱网','OCTAGONAL FRAMES','外槽檐柱　／　内槽金柱','从上方看，金色外柱围着青色内柱。拉动滑杆，提起横梁，观察两圈八角如何相连。','细看斗拱','M8 2H16L22 8V16L16 22H8L2 16V8ZM10 7H14L17 10V14L14 17H10L7 14V10Z'],
-['斗拱','斗拱出挑','BRACKET SET','柱头　／　栌斗　／　拱与枋','从柱头的栌斗向上看，弓形的拱逐层伸展。把滑杆推回左侧，看小斗如何托住上一层横木。','重聚成塔','M2 4V8H22V4M5 10V14H19V10M9 14V22H15V14M12 2V12']];
+['观形','应县木塔','YINGXIAN WOODEN PAGODA','辽 · 清宁二年　｜　公元 1056 年','八角六檐，塔高 67.31 米。沿着层层挑起的檐角向上看，猜猜这座木塔里藏着几层？','揭开暗层','M12 1V5L4 9H20L12 5M7 10L3 14H21L17 10M7 15L2 19H22L17 15M6 19V22H18V19'],
+['析构','明五暗四','NINE LEVELS','五个明层　／　四个暗层','檐下的朱色斜撑，标出了四个暗层。它们藏在相邻明层之间，将上下两层的木架连在一起。','走进柱网','M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17'],
+['传力','双圈柱网','OCTAGONAL FRAMES','外槽檐柱　／　内槽金柱','从上方看，金色外柱围着青色内柱。拉动滑杆，提起横梁，观察两圈八角如何相连。','细看斗拱','M8 2H16L22 8V16L16 22H8L2 16V8ZM10 7H14L17 10V14L14 17H10L7 14V10Z'],
+['叠筑','斗拱出挑','BRACKET SET','柱头　／　栌斗　／　拱与枋','从柱头的栌斗向上看，弓形的拱逐层伸展。把滑杆推回左侧，看小斗如何托住上一层横木。','重聚成塔','M2 4V8H22V4M5 10V14H19V10M9 14V22H15V14M12 2V12']];
 let zoom=1,mode=0,angle=.22,tilt=.08,auto=true,split=0,splitSpeed=0,down=null,start=0,W,H,S,X,Y,D,mx=-500,my=-500;
 pages.forEach((p,i)=>$('nav').insertAdjacentHTML('beforeend','<button onclick="go('+i+')"><span>0'+(i+1)+'</span>'+p[0]+'</button>'))
 function rotate(v){auto=v;spin.textContent=v?'Ⅱ　自动旋转':'▷　继续旋转'}
@@ -82,9 +84,9 @@ function go(i,resetView=false){
 
 if(burst>=0)return;velocityX=velocityY=0
 
-zoom=1;rail.style.display=i===1?"grid":"none";selectFloor(-1);mode=i;let p=pages[i];$('h1').textContent=p[1];sub.innerHTML=['辽 · 清宁二年','五明层 · 四暗层','内槽 · 外槽','柱头 · 栌斗'][i]+'<i>应县</i>';copy.textContent=p[4];
+zoom=1;rail.style.display=i===1?"grid":"none";selectFloor(-1);mode=i;chosen=-1;showLegend();let p=pages[i];$('h1').textContent=p[1];sub.innerHTML=['辽 · 清宁二年','五明层 · 四暗层','内槽 · 外槽','柱头 · 栌斗'][i]+'<i>应县</i>';copy.textContent=p[4];
 document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
-angle=i===3?-.6:.21;tilt=[.075,.12,.87,.35][i];rotate(true);update([0,85,36,60][i]);start=performance.now()}
+angle=i===3?-.6:.21;tilt=[.075,.12,.56,.35][i];rotate(true);update([0,85,36,60][i]);start=performance.now()}
 reset.onclick=()=>go(mode,true);spin.onclick=()=>rotate(!auto);amount.oninput=()=>update(amount.value)
 onkeydown=e=>{if(!info.open&&/^[1-4]$/.test(e.key))go(+e.key-1)}
 let press,travel=0,oldAuto
@@ -149,7 +151,7 @@ function control(p,v,now){
   if(anchor){
    const dx=anchor.x-pt.x,dy=anchor.y-pt.y
    if(Math.abs(dx)+Math.abs(dy)>.0055){
-    velocityX+=Math.max(-.65,Math.min(.65,dx*8.3))
+    if(mode===1)sidePulse=Math.sign(dx);velocityX+=Math.max(-.65,Math.min(.65,dx*8.3))
     velocityY+=Math.max(-.32,Math.min(.32,dy*3.6))
     anchor=pt
    }
@@ -202,7 +204,7 @@ const program=gl.createProgram()
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(program,s)}
 shader(gl.VERTEX_SHADER,`precision highp float;
 attribute vec3 pos,col,meta;
-uniform mediump float pick;uniform vec4 frame,cam,anim;uniform vec2 storm;
+uniform mediump float pick;uniform float selected;uniform vec4 frame,cam,anim;uniform vec2 storm;
 uniform vec2 mouse,center;
 varying vec3 color;
 void main(){
@@ -256,7 +258,7 @@ if(t>0.){
  gl_PointSize*=1.-.55*t;
  color=mix(color,vec3(1.,.67,.29)*(.2+.65*n),t)+vec3(.78,.52,.22)*glint;
 }
-if(pick>0.)color=vec3((level+1.)*.1,0.,0.);
+if(selected>=0.)color*=abs(level-selected)<.1?vec3(1.8,1.65,1.35):vec3(.38);if(pick>0.)color=vec3((level+1.)*.1,0.,0.);
 if(storm.x>0.){
  vec3 rnd=fract(vec3(n*317.19,n*913.73,n*1597.31)+pos.yzx*1.31);
  float back=clamp(1.-pos.y/67.3,0.,1.);
@@ -273,7 +275,7 @@ if(storm.x>0.){
 shader(gl.FRAGMENT_SHADER,`precision mediump float;uniform mediump float pick;varying vec3 color;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;gl_FragColor=vec4(pick>0.?color:color*(1.14-r*.52),1.);}`)
 gl.linkProgram(program);gl.useProgram(program);gl.enable(gl.DEPTH_TEST)
 const loc=name=>gl.getUniformLocation(program,name)
-const picking=loc('pick');const u=['frame','cam','anim','mouse','center','storm'].map(loc)
+const selection=loc("selected");const picking=loc('pick');const u=['frame','cam','anim','mouse','center','storm'].map(loc)
 const mobile=matchMedia("(pointer:coarse)").matches||innerWidth<760;let data=new Float32Array(mobile?16000000:40000000),cursor=0,layer=0,part=0,models=[],ranges=[],density=mobile?.56:1.65
 const wood=[.69,.34,.17],lit=[1,.76,.43],tile=[.37,.435,.46],edge=[.94,.82,.62],deep=[.32,.17,.105],red=[.78,.27,.12],blue=[.26,.79,.82],stone=[.57,.52,.43]
 let seed=1056;const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),pi=Math.PI,mix=(a,b,t)=>a+(b-a)*t
@@ -389,19 +391,20 @@ save()
 density=mobile?45:110
 part=-1;post([0,-2.35,0],1.41,.49,red)
 function block(x,y,z,w,h,d,c){beam([x-w/2,y,z],[x+w/2,y,z],d,h,c)}
-part=-.56
+layer=1;part=-.56
 for(let j=0;j<6;j++)block(0,-.91+j*.081,0,.84+j*.095,.085,.85+j*.095,wood)
 for(let j=0;j<3;j++){
 let y=-.26+.64*j,r=1.2+j*.51;part=j*.49-.18
 for(let axis of [-1,1]){
+layer=2;part=j*.49-.18
 for(let l=0;l<4;l++){
 let len=(r-.53+l*.176)*2
 block(0,y+l*.09,0,axis<0?len:.4,.093,axis<0?.4:len,j%2?wood:lit)}
 for(let s of [-1,1]){
-let x=axis<0?(r-.22)*s:0,z=axis>0?(r-.22)*s:0
+layer=3;part=j*.49+.035;let x=axis<0?(r-.22)*s:0,z=axis>0?(r-.22)*s:0
 for(let l=0;l<3;l++)block(x,y+.35+l*.105,z,.4+l*.072,.106,.4+l*.072,red)
 }}}
-part=1.38
+layer=4;part=1.38
 for(let s of [-1,1])block(0,1.84,s*2,5.55,.45,.5,wood)
 save()
 data=null;console.log('Point counts',models.map(m=>m[1]))
@@ -410,7 +413,11 @@ const rail=document.createElement('div');document.body.append(rail);rail.id='rai
 rail.innerHTML=['全塔','明一','暗一','明二','暗二','明三','暗三','明四','暗四','明五'].map((s,i)=>'<button onclick="selectFloor('+(i-1)+')">'+s+'</button>').join('')
 function tap(x,y){
  if(burst>=0)return
- if(mode<2&&focus<0&&split>.28){
+ if(mode===3){
+ const id=pickLayer(x,y)
+ if(id>=0&&id<5){chosen=chosen===id?-1:id;showLegend();rotate(false);return}
+}
+if(mode<2&&focus<0&&split>.28){
   const i=pickLayer(x,y)
   if(i>=0){
    if(mode===0)go(1)
@@ -444,9 +451,78 @@ sub.textContent=i<0?'五明层 · 四暗层':i%2?'梁枋 · 斜撑 · 柱网':i=
 split=splitSpeed=0;start=performance.now()
 update(100)
 if(!active)statusLine.textContent=i<0?'点击任一层查看构件':'点击拆合 · 选全塔返回'}
+const ink=document.createElement('canvas'),pen=ink.getContext('2d')
+ink.style.pointerEvents='none';view.after(ink)
+const legend=document.createElement('div')
+legend.id='legend';document.body.append(legend)
+const pieces=['柱头 · 承接上部荷载并传向柱身','栌斗 · 坐落柱头，承托上方的拱','拱 · 向两侧伸展，扩大承托范围','小斗 · 承接上下两层构件','枋 · 横向联系各组斗拱']
+let chosen=-1,turn=0,prior=.21,sidePulse=0
+function showLegend(){
+ legend.textContent=mode===2?'金 · 外柱下传　青 · 内柱下传　｜　力学示意':mode===3?(pieces[chosen]||'点选木构件，查看承托关系'):mode===1?'朱色斜撑 · 横向支撑示意':''
+}
+function paths(now,scale,solo){
+ const ctx=pen
+ ctx.setTransform(D,0,0,D,0,0);ctx.clearRect(0,0,W,H)
+ const time=now/1000,age=(now-start)/1000
+ const fade=Math.min(1,Math.max(0,age-.65))*(1-motion)
+ if(!fade||mode===3)return
+ const ca=Math.cos(angle),sa=Math.sin(angle),ct=Math.cos(tilt),st=Math.sin(tilt)
+ sidePulse*=.985;turn=turn*.91+Math.min(.12,Math.abs(angle-prior));prior=angle
+ function point([x,y,z],r,alpha){
+  const d=z*ca-x*sa,depth=y*st+d*ct,k=scale/(1-depth/(mode===2||solo?99:180))
+  ctx.globalAlpha=Math.min(1,alpha*fade*(depth<0?.28:1))
+  if(r>=2.5){ctx.globalAlpha*=.13;ctx.fillRect(X+(x*ca+z*sa)*k-4,Y-(y*ct-d*st)*k-4,8,8);ctx.globalAlpha*=7}
+  ctx.fillRect(X+(x*ca+z*sa)*k-r/2,Y-(y*ct-d*st)*k-r/2,r,r)
+ }
+ function pulse(A,B,u,color){
+  ctx.fillStyle=color
+  for(let j=0;j<48;j++){
+   let t=(u-j*.008+1)%1
+   point([mix(A[0],B[0],t),mix(A[1],B[1],t),mix(A[2],B[2],t)],j<4?3:1.8,1-j/50)
+  }
+ }
+ if(mode===2){
+  for(let i=0;i<8;i++){
+   let F=side(i)
+   pulse(F(9,3.53+4*split,-1),F(12,3.53+4*split,-1),time*.65%1,'#ffcb74')
+   pulse(F(9,3.53+4*split,-1),F(6,3.53+4*split,-1),time*.65%1,'#65ffff')
+   for(let r of [6,12])for(let t of (r===6?[-1]:[-1,-1/3,1/3])){
+    let c=r===6?'#65ffff':'#ffe099'
+    pulse(F(r,3.53+4*split,t),F(r,-3-2*split,t),(time*.5+i*.04)%1,c)
+   }
+  }
+  return
+ }
+ if(mode===1||split>.18){
+  for(let l=1;l<9;l+=2){
+   if(solo&&l!==focus)continue
+   let y=base[l]-(solo?(base[l]+base[l+1])/2+split*2.8:33.5-(l-4)*4.7*split)
+   let r=(12.7-Math.floor(l/2)*.68)*(solo?1:1+.18*split)
+   for(let i=0;i<8;i++){
+    const F=side(i),dir=Math.abs(sidePulse)>.15?Math.sign(sidePulse):Math.sin(time*1.7)>0?1:-1
+    for(let j=0;j<3;j++)pulse(F(r,y+2.42,(j-1)*2/3-dir/3),F(r,y,(j-1)*2/3+dir/3),(time*.54+j/3)%1,'#ff7342')
+   }
+  }
+  return
+ }
+ ctx.fillStyle='#ffda88'
+ for(let l=0;l<6;l++){
+  let y=[6.2,12.48,22.73,32.73,42.73,52.73][l]
+  if(age<y*.042+.85)continue
+  for(let j=0;j<155;j++){
+   let u=(time*.52+l*1.38+8-j*(.011+.01*turn))%8,t=2*(u%1)-1
+   point(side(Math.floor(u))(l?16.8-(l-1)*.68:19.25,y-33.5+.96*t**4,t),j<5?2.5:1.3,1-j/155)
+  }
+ }
+ for(let j=0;j<850;j++){
+  let v=(time*.095+1-j/850)%1,a=v*15+time*.36,r=(22-8*v)*Math.min(1,(1-v)*5)
+  if(age>v*3+.9)point([r*Math.sin(a),v*65-32,r*Math.cos(a)],j<14?2:1.3,.85*(1-j/850))
+ }
+}
+
 function resize(){
 W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio,mobile?1.6:2)
-for(let c of [sky,view]){c.width=W*D;c.height=H*D}
+for(let c of [sky,view,ink]){c.width=W*D;c.height=H*D}
 gl.viewport(0,0,view.width,view.height)
 let small=W/H<=1.1
 X=W*.5;Y=H*(small?.485:.466);S=Math.min(H*(small?.535:.81),W*(small?1.32:.83))
@@ -490,13 +566,13 @@ let solo=mode===1&&focus>=0,full=mode<2&&!solo
 let span=full?69+split*38:solo?(focus===0?40:focus===8?32:focus%2?23:29)+split*9:mode===2?32:8+split*2
 let factor=full?1:Math.min(.81,W*.43/S)
 if(W/H<=1.1&&!full)factor=Math.min(.89,W*.85/S)
-let scale=S/span*factor*zoom
+let scale=S/span*factor*zoom;paths(now,scale,solo)
 gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
 let [buf,n]=models[Math.max(0,mode-1)]
 const stride=full?step:1
 gl.bindBuffer(gl.ARRAY_BUFFER,buf)
 ;['pos','col','meta'].forEach((name,i)=>{let l=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,36*stride,i*12)})
-gl.uniform4f(u[0],W,H,D*(mobile?1.26:1)*(stride===2?1.23:1),mode===3?.016:mode===2?.066:.127)
+gl.uniform1f(selection,mode===3?chosen:-1);gl.uniform4f(u[0],W,H,D*(mobile?1.26:1)*(stride===2?1.23:1),mode===3?.016:mode===2?.066:.127)
 gl.uniform4f(u[1],angle,tilt,scale,mode===3?24:full?180:99)
 gl.uniform4f(u[2],split,Math.min(1,Math.max(0,(now-start)/(solo?1800:mode===0?4550:mode===1?2450:2700))),full?0:solo?2:1,solo?(base[focus]+base[focus+1])/2+split*(focus%2?0:2.8):0)
 gl.uniform2f(u[3],mx,my);gl.uniform2f(u[4],X,Y)
