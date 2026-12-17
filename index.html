@@ -54,7 +54,7 @@ button:disabled,input:disabled{opacity:.36;cursor:default}#dust{color:#f3d19b}@m
 <header><b>一榫千秋</b><div style="flex:1"></div><button id="sound">声音</button><button id="dust" title="保持散开，再点重聚">散开</button><button id="camera" aria-pressed="false" title="开启摄像头，本地识别手掌">手势</button><button onclick="info.showModal()">导览</button><button title="全屏" aria-label="切换全屏" onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button></header><div id="handState" role="status">点击木塔展开</div>
 <article><h1></h1><small id="sub"></small></article><nav></nav>
 <footer><button id="spin">Ⅱ　自动旋转</button><section><span>合</span><input id="amount" type="range" min="0" max="100" value="0" aria-label="拆解程度"><span>拆</span><output id="pct">0%</output></section><section><button aria-label="缩小" onclick="magnify(.83)">－</button><button aria-label="放大" onclick="magnify(1.2)">＋</button></section><button id="reset">↺　复位</button></footer>
-<dialog id="info"><button style="float:right" onclick="info.close()">关闭 ×</button><b>一榫千秋</b><p id="copy"></p><p>山西应县佛宫寺释迦塔，始建于辽清宁二年（1056），高 67.31 米。底层重檐，向上再数四层，六道屋檐下藏着九层空间。</p><p>用底栏的加减号缩放，或在触控板上捏合。点塔展开，再点任一层查看构件。单层中点击拆合，点「全塔」返回，拖动旋转，滚轮拆合。开启手势后，正对镜头张掌展开，握拳合拢。单伸食指移动可旋转，伸出食指与中指比 V 可打散粒子。散开后仅点击「重聚」才能收回。画面仅在本机处理。再次点击关闭摄像头。按 1–4 切换视图。拖动模型改变角度，用滑杆拆合。柱网篇可向上拖至俯视，观察两圈八角。金色表示主体，朱色突出暗层，青色标出内圈。</p><p>金色与青色光点分别示意荷载经外柱与内柱下传，朱色光点标出斜撑参与侧向支撑的位置。动画不表示实际受力大小或变形。<br>横拖或移动食指可触发简化阻尼摆动，演示侧向扰动后的回稳，不用于评估抗震性能。双手拉开或靠近控制拆合，上下移动调俯仰。双掌大幅张开并保持可散开，单掌翻面可转向。叠筑中用拇指和食指捏合选件，上下移动控制拆合。静置45秒进入演绎。<br>本作采用程序化粒子绘制。比例、构件数量及斗拱组合为艺术化示意，未经实测校准。<br><a href="https://www.qinshui.gov.cn/ztzl_369/2023nzt/sszh_12/202307/t20230714_1823137.shtml" target="_blank">年代与塔高</a>　<a href="https://gj.yuanlin.com/Html/Detail/2016-8/194_2.html" target="_blank">木构关系</a></p></dialog>
+<dialog id="info"><button style="float:right" onclick="info.close()">关闭 ×</button><b>一榫千秋</b><p id="copy"></p><p>山西应县佛宫寺释迦塔，始建于辽清宁二年（1056），高 67.31 米。底层重檐，向上再数四层，六道屋檐下藏着九层空间。</p><p>用底栏的加减号缩放，或在触控板上捏合。点塔展开，再点任一层查看构件。单层中点击拆合，点「全塔」返回，拖动旋转，滚轮拆合。开启手势后，正对镜头张掌展开，握拳合拢。单伸食指移动可旋转，伸出食指与中指比 V 可打散粒子。散开后握拳约 0.2 秒，或点击「重聚」收回粒子。画面仅在本机处理。再次点击关闭摄像头。按 1–4 切换视图。拖动模型改变角度，用滑杆拆合。柱网篇可向上拖至俯视，观察两圈八角。金色表示主体，朱色突出暗层，青色标出内圈。</p><p>金色与青色光点分别示意荷载经外柱与内柱下传，朱色光点标出斜撑参与侧向支撑的位置。动画不表示实际受力大小或变形。<br>横拖或移动食指可触发简化阻尼摆动，演示侧向扰动后的回稳，不用于评估抗震性能。双手拉开或靠近控制拆合，上下移动调俯仰。双掌大幅张开并保持可散开，单掌翻面可转向。叠筑中用拇指和食指捏合选件，上下移动控制拆合。静置45秒进入演绎。<br>本作采用程序化粒子绘制。比例、构件数量及斗拱组合为艺术化示意，未经实测校准。<br><a href="https://www.qinshui.gov.cn/ztzl_369/2023nzt/sszh_12/202307/t20230714_1823137.shtml" target="_blank">年代与塔高</a>　<a href="https://gj.yuanlin.com/Html/Detail/2016-8/194_2.html" target="_blank">木构关系</a></p></dialog>
 <script>
 const $=s=>document.querySelector(s),pages=[
 ['观形','应县木塔','YINGXIAN WOODEN PAGODA','辽 · 清宁二年　｜　公元 1056 年','八角六檐，塔高 67.31 米。沿着层层挑起的檐角向上看，猜猜这座木塔里藏着几层？','揭开暗层','M12 1V5L4 9H20L12 5M7 10L3 14H21L17 10M7 15L2 19H22L17 15M6 19V22H18V19'],
@@ -145,7 +145,7 @@ function update(v){if(burst>=0){amount.value=0;return}if(!active)statusLine.text
 let burst=-1,motion=0,returnTime=0,anchor=null,velocityX=0,velocityY=0
 function lockView(lock){
  document.querySelectorAll('nav button,footer button,#amount').forEach(el=>el.disabled=lock)
- statusLine.textContent=lock?'点击「重聚」收回':'点击木塔展开'
+ statusLine.textContent=lock?(active?'握拳或点击重聚':'点击「重聚」收回'):'点击木塔展开'
 }
 function finish(){
  bell(196,3,.09);wake()
@@ -247,12 +247,13 @@ function control(p,v,now){
   }else {anchor=pt;rotate(false)}
   held=v;statusLine.textContent='食指移动 · 旋转视角';return
  }
- if(v&&v!==held&&now-since>=(v==='散开'?240:115)){
+ if(v&&v!==held&&now-since>=(v==='散开'?240:burst>=0?200:115)){
   if(v==='散开'){if(burst<0)scatter()}
+  else if(v==='合拢'&&burst>=0){if(!returnTime)scatter()}
   else expand(v==='展开')
   held=v
  }
- statusLine.textContent=burst>=0?(returnTime?'粒子重聚中':'点击重聚收回'):v?(held===v?'已'+v:'保持手势…'):'张掌拆 · 握拳合 · 食指转 · V 散'
+ statusLine.textContent=burst>=0?(returnTime?'粒子重聚中':'握拳或点击重聚'):v?(held===v?'已'+v:'保持手势…'):'张掌拆 · 握拳合/聚 · 食指转 · V 散'
 }
 function sense(id){
  if(id!==token)return
